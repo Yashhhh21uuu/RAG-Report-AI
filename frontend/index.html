@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI RAG One-Page Reporter</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 1rem 2rem;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: radial-gradient(circle at top left, #1d4ed8, #020617);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    header span.logo {
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 2px solid #38bdf8;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      background: rgba(15,23,42,0.8);
+    }
+    header p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: #cbd5f5;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 1px;
+      background: #020617;
+      min-height: 0;
+    }
+    .panel {
+      padding: 1.5rem;
+      background: #020617;
+    }
+    .panel + .panel {
+      border-left: 1px solid #1f2937;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #f9fafb;
+    }
+    .upload-box {
+      border: 1px dashed #475569;
+      border-radius: 1rem;
+      padding: 1.5rem;
+      text-align: center;
+      background: radial-gradient(circle at top, rgba(56,189,248,0.1), transparent);
+    }
+    .upload-box.dragover {
+      border-color: #38bdf8;
+      background: radial-gradient(circle at top, rgba(56,189,248,0.25), rgba(15,23,42,0.9));
+    }
+    .upload-box p {
+      margin: 0.3rem 0;
+      font-size: 0.9rem;
+      color: #cbd5f5;
+    }
+    .upload-box small {
+      color: #64748b;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem 1.1rem;
+      border-radius: 999px;
+      border: 1px solid #38bdf8;
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      color: #0b1120;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      gap: 0.4rem;
+      box-shadow: 0 8px 20px rgba(56,189,248,0.35);
+      margin-top: 0.75rem;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-secondary {
+      background: transparent;
+      border-color: #475569;
+      color: #e5e7eb;
+      box-shadow: none;
+    }
+    .file-name {
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: #e5e7eb;
+      word-break: break-all;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(15,118,110,0.18);
+      border: 1px solid rgba(45,212,191,0.4);
+      font-size: 0.7rem;
+      color: #a5f3fc;
+      margin-left: 0.6rem;
+    }
+    .badge span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+    .report-box {
+      border-radius: 1rem;
+      border: 1px solid #1f2937;
+      background: radial-gradient(circle at top, rgba(59,130,246,0.15), rgba(15,23,42,0.95));
+      padding: 1.25rem;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 45px rgba(15,23,42,0.9);
+    }
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .report-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+    }
+    #reportFilename {
+      font-size: 0.85rem;
+      color: #e5e7eb;
+    }
+    .status-chip {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+    .report-content {
+      flex: 1;
+      position: relative;
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid #1f2937;
+      overflow-y: auto;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: #e5e7eb;
+      white-space: pre-wrap;
+    }
+    .placeholder {
+      text-align: center;
+      padding-top: 2rem;
+      color: #6b7280;
+      font-size: 0.9rem;
+    }
+    .placeholder-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px dashed #4b5563;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.75rem;
+      font-size: 1.2rem;
+    }
+    .loader {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid rgba(15,23,42,0.4);
+      border-top-color: #f9fafb;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    footer {
+      padding: 0.6rem 1.5rem;
+      border-top: 1px solid #1f2937;
+      font-size: 0.75rem;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #020617;
+    }
+    .tag-list {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .tag {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      font-size: 0.7rem;
+      color: #9ca3af;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .panel + .panel {
+        border-left: none;
+        border-top: 1px solid #1f2937;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>
+        <span class="logo">R</span>
+        RAG Report Studio
+        <span class="badge">
+          <span class="dot"></span>
+          Local, open-source, no API keys
+        </span>
+      </h1>
+      <p>Drop in any document & get an AI‑analyzed one‑page summary.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>1. Upload your document</h2>
+      <div id="dropZone" class="upload-box">
+        <p><strong>Drag & drop</strong> a file here</p>
+        <p>or</p>
+        <button id="browseBtn" class="btn" type="button">
+          <span>Browse files</span>
+        </button>
+        <input type="file" id="fileInput" style="display:none" />
+        <p><small>Supported: PDF, DOCX, TXT, MD, XLSX</small></p>
+        <div id="fileName" class="file-name" style="display:none;"></div>
+      </div>
+
+      <div style="margin-top:1.5rem; display:flex; gap:0.75rem; align-items:center;">
+        <button id="analyzeBtn" class="btn" type="button" disabled>
+          <span id="analyzeIcon">⚡</span>
+          <span id="analyzeText">Generate one‑page report</span>
+        </button>
+        <button id="clearBtn" class="btn btn-secondary" type="button">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. AI‑analyzed report</h2>
+      <div class="report-box">
+        <div class="report-header">
+          <div>
+            <div class="report-label">Current document</div>
+            <div id="reportFilename">No file selected</div>
+          </div>
+          <div id="statusChip" class="status-chip">
+            <span class="status-dot"></span>
+            <span id="statusText">Idle</span>
+          </div>
+        </div>
+        <div id="reportContent" class="report-content">
+          <div class="placeholder">
+            <div class="placeholder-icon">📄</div>
+            <div>Upload a file and click “Generate one‑page report”.</div>
+            <div>All processing runs on your own machine – no cloud API keys needed.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Backend: FastAPI + FAISS + Sentence Transformers + FLAN‑T5</span>
+    <div class="tag-list">
+      <span class="tag">RAG pipeline</span>
+      <span class="tag">local models</span>
+      <span class="tag">open source</span>
+    </div>
+  </footer>
+
+  <script>
+    const API_BASE = "http://localhost:8000";
+
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const browseBtn = document.getElementById("browseBtn");
+    const fileNameEl = document.getElementById("fileName");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const reportContent = document.getElementById("reportContent");
+    const reportFilename = document.getElementById("reportFilename");
+    const statusText = document.getElementById("statusText");
+    const statusChip = document.getElementById("statusChip");
+    const analyzeIcon = document.getElementById("analyzeIcon");
+    const analyzeText = document.getElementById("analyzeText");
+
+    let selectedFile = null;
+
+    function setStatus(label, mode) {
+      statusText.textContent = label;
+      statusChip.classList.remove("busy", "error");
+      if (mode === "busy") {
+        statusChip.style.borderColor = "#60a5fa";
+        statusChip.querySelector(".status-dot").style.background = "#60a5fa";
+      } else if (mode === "error") {
+        statusChip.style.borderColor = "#f97373";
+        statusChip.querySelector(".status-dot").style.background = "#f97373";
+      } else {
+        statusChip.style.borderColor = "#4b5563";
+        statusChip.querySelector(".status-dot").style.background = "#22c55e";
+      }
+    }
+
+    function setReportText(text) {
+      reportContent.innerHTML = "";
+      const pre = document.createElement("div");
+      pre.textContent = text;
+      pre.style.whiteSpace = "pre-wrap";
+      reportContent.appendChild(pre);
+    }
+
+    function resetUI() {
+      selectedFile = null;
+      fileInput.value = "";
+      fileNameEl.style.display = "none";
+      fileNameEl.textContent = "";
+      analyzeBtn.disabled = true;
+      analyzeIcon.textContent = "⚡";
+      analyzeText.textContent = "Generate one‑page report";
+      setStatus("Idle", "idle");
+      reportFilename.textContent = "No file selected";
+      reportContent.innerHTML = `
+        <div class="placeholder">
+          <div class="placeholder-icon">📄</div>
+          <div>Upload a file and click “Generate one‑page report”.</div>
+          <div>All processing runs on your own machine – no cloud API keys needed.</div>
+        </div>
+      `;
+    }
+
+    browseBtn.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      fileNameEl.style.display = "block";
+      fileNameEl.textContent = file.name;
+      reportFilename.textContent = file.name;
+      analyzeBtn.disabled = false;
+      setStatus("Ready", "idle");
+    });
+
+    ["dragenter", "dragover"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("dragover");
+      });
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      selectedFile = file;
+      fileNameEl.style.display = "block";
+      fileNameEl.textContent = file.name;
+      reportFilename.textContent = file.name;
+      analyzeBtn.disabled = false;
+      setStatus("Ready", "idle");
+    });
+
+    clearBtn.addEventListener("click", () => {
+      resetUI();
+    });
+
+    async function checkHealth() {
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        if (!res.ok) throw new Error("not ok");
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    analyzeBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+
+      const healthy = await checkHealth();
+      if (!healthy) {
+        setStatus("Backend not reachable (start FastAPI first)", "error");
+        alert("Backend is not running. In another terminal, go to `backend` and run `./run.sh`.");
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeIcon.innerHTML = '<span class="loader"></span>';
+      analyzeText.textContent = "Analyzing…";
+      setStatus("Analyzing document…", "busy");
+      setReportText("Thinking over your document with the RAG pipeline…");
+
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+
+      try {
+        const res = await fetch(`${API_BASE}/analyze`, {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Unknown error");
+        }
+
+        setReportText(data.report || "(No report text returned)");
+        setStatus("Done", "idle");
+      } catch (err) {
+        console.error(err);
+        setStatus("Error", "error");
+        setReportText("Error while generating report: " + err.message);
+      } finally {
+        analyzeBtn.disabled = !selectedFile;
+        analyzeIcon.textContent = "⚡";
+        analyzeText.textContent = "Generate one‑page report";
+      }
+    });
+
+    // Initial
+    resetUI();
+  </script>
+</body>
+</html>
